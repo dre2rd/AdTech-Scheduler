@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 { color: #c62828; margin-bottom: 20px; font-size: 20px; }
+    .warning {
+      background: #fff3e0;
+      border-left: 4px solid #ff9800;
+      padding: 12px 15px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; color: #333; font-size: 14px; }
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #333;
+      background: #fafafa;
+    }
+    select:focus, input:focus { outline: none; border-color: #c62828; background: white; }
+    .date-row { display: flex; gap: 10px; }
+    .date-row .day-sel  { flex: 0 0 90px; }
+    .date-row .mon-sel  { flex: 1; }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: #c62828;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s;
+    }
+    .btn:hover    { background: #b71c1c; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    .error-msg {
+      display: none;
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+      padding: 12px 15px;
+      border-radius: 6px;
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .success-msg {
+      display: none;
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #a5d6a7;
+      padding: 16px 15px;
+      border-radius: 6px;
+      margin-top: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .loading { display: none; text-align: center; padding: 30px 0; color: #888; font-size: 15px; }
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #c62828;
+      border-radius: 50%;
+      width: 30px; height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>🚫 Отмена бронирования</h2>
+
+  <div class="warning">
+    ⚠️ Действие необратимо. Данные о бронировании будут удалены.
+  </div>
+
+  <div id="cancelForm">
+    <div class="form-group">
+      <label>Менеджер *</label>
+      <select id="managerSelect">
+        <option value="">— загрузка... —</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Инструмент *</label>
+      <select id="instrumentSelect">
+        <option value="">— загрузка... —</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Дата начала отменяемого бронирования *</label>
+      <div class="date-row">
+        <select id="cancelDay" class="day-sel">
+          <option value="">День</option>
+        </select>
+        <select id="cancelMonth" class="mon-sel">
+          <option value="">Месяц</option>
+          <option value="01">Январь</option>
+          <option value="02">Февраль</option>
+          <option value="03">Март</option>
+          <option value="04">Апрель</option>
+          <option value="05">Май</option>
+          <option value="06">Июнь</option>
+          <option value="07">Июль</option>
+          <option value="08">Август</option>
+          <option value="09">Сентябрь</option>
+          <option value="10">Октябрь</option>
+          <option value="11">Ноябрь</option>
+          <option value="12">Декабрь</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" id="submitBtn" onclick="submitCancel()">
+      Отменить бронирование
+    </button>
+  </div>
+
+  <div class="loading" id="loadingDiv">
+    <div class="spinner"></div>
+    Выполняется отмена, подождите…
+  </div>
+
+  <div class="error-msg"   id="errorMsg"></div>
+  <div class="success-msg" id="successMsg"></div>
+</div>
+
+<script>
+  // Заполняем дни 01–31
+  (function() {
+    var daySelect = document.getElementById('cancelDay');
+    for (var d = 1; d <= 31; d++) {
+      var opt = document.createElement('option');
+      opt.value = String(d).padStart(2, '0');
+      opt.textContent = String(d).padStart(2, '0');
+      daySelect.appendChild(opt);
+    }
+  })();
+
+
+
+  // Загружаем менеджеров и инструменты с сервера
+  google.script.run
+    .withSuccessHandler(function(data) {
+      var managerSelect    = document.getElementById('managerSelect');
+      var instrumentSelect = document.getElementById('instrumentSelect');
+
+      // Сброс заглушки
+      managerSelect.innerHTML    = '<option value="">— выберите менеджера —</option>';
+      instrumentSelect.innerHTML = '<option value="">— выберите инструмент —</option>';
+
+      data.managers.forEach(function(m) {
+        var opt = document.createElement('option');
+        opt.value = m; opt.textContent = m;
+        managerSelect.appendChild(opt);
+      });
+
+      data.instruments.forEach(function(inst) {
+        var opt = document.createElement('option');
+        opt.value = inst; opt.textContent = inst;
+        instrumentSelect.appendChild(opt);
+      });
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('managerSelect').innerHTML    = '<option value="">— ошибка загрузки —</option>';
+      document.getElementById('instrumentSelect').innerHTML = '<option value="">— ошибка загрузки —</option>';
+      showError('Ошибка загрузки данных: ' + (e.message || e));
+    })
+    .getCancelFormData();
+
+  function submitCancel() {
+    var manager    = document.getElementById('managerSelect').value;
+    var instrument = document.getElementById('instrumentSelect').value;
+    var day        = document.getElementById('cancelDay').value;
+    var month      = document.getElementById('cancelMonth').value;
+
+    if (!manager)    return showError('Выберите менеджера');
+    if (!instrument) return showError('Выберите инструмент');
+    if (!day || !month) return showError('Укажите дату начала бронирования');
+
+    // Год всегда 2026
+    var year = '2026';
+    var startDate   = year + '-' + month + '-' + day;
+    var displayDate = day + '.' + month + '.' + year;
+
+    if (!confirm(
+      'Подтвердите отмену бронирования:\n\n' +
+      'Менеджер: '     + manager    + '\n' +
+      'Инструмент: '   + instrument + '\n' +
+      'Начало брони: ' + displayDate + '\n\n' +
+      'Продолжить?'
+    )) return;
+
+    showLoading();
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        hideLoading();
+        if (result.success) {
+          showSuccess('✅ ' + result.message);
+        } else {
+          showCancelForm();
+          showError('❌ ' + result.error);
+        }
+      })
+      .withFailureHandler(function(error) {
+        hideLoading();
+        showCancelForm();
+        showError('❌ Ошибка выполнения: ' + (error.message || error));
+      })
+      .cancelBooking({
+        manager:     manager,
+        instrument:  instrument,
+        startDate:   startDate,
+        bookingYear: year
+      });
+  }
+
+  function showLoading() {
+    document.getElementById('cancelForm').style.display  = 'none';
+    document.getElementById('loadingDiv').style.display  = 'block';
+    document.getElementById('errorMsg').style.display    = 'none';
+    document.getElementById('successMsg').style.display  = 'none';
+  }
+  function hideLoading() {
+    document.getElementById('loadingDiv').style.display = 'none';
+  }
+  function showCancelForm() {
+    document.getElementById('cancelForm').style.display = 'block';
+  }
+  function showError(msg) {
+    var el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('successMsg').style.display = 'none';
+  }
+  function showSuccess(msg) {
+    document.getElementById('cancelForm').style.display = 'none';
+    var el = document.getElementById('successMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('errorMsg').style.display = 'none';
+  }
+</script>
+</body>
+</html>

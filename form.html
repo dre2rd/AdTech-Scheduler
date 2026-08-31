@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    select, input {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    .required:after {
+      content: " *";
+      color: red;
+    }
+    .buttons {
+      margin-top: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #previewButton {
+      background-color: #4CAF50;
+      color: white;
+    }
+    #submitButton {
+      background-color: #2196F3;
+      color: white;
+      display: none;
+    }
+    .instrument-search {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 6px;
+      border: 1px solid #4CAF50;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .instrument-search::placeholder {
+      color: #aaa;
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 5% auto;
+      padding: 30px;
+      border: 1px solid #888;
+      width: 90%;
+      max-width: 700px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 8px;
+      position: relative;
+    }
+    #previewContent {
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    #previewContent dl {
+      margin: 0;
+    }
+    #previewContent dt {
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    #previewContent dd {
+      margin-left: 0;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+    #editButton {
+      background-color: #f44336;
+      color: white;
+      display: none;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 80%;
+      max-width: 500px;
+      border-radius: 8px;
+      position: relative;
+    }
+    .modal-close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-close:hover {
+      color: black;
+    }
+    dl {
+      margin: 0;
+    }
+    dt {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    dd {
+      margin-left: 0;
+      margin-bottom: 10px;
+    }
+    #successMessage {
+      display: none;
+      background-color: #4CAF50;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 20px;
+      text-align: center;
+    }
+    .form-step {
+      display: none;
+      padding: 20px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      background-color: #f9f9f9;
+    }
+    .form-step.active {
+      display: block;
+    }
+    #instrumentsContainer {
+      background-color: #eaf7f2;
+      padding: 15px;
+      border: 2px solid #4CAF50;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .instrument-block {
+      background-color: white;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .instrument-block h4 {
+      background-color: #f0f8ff;
+      padding: 8px;
+      margin-top: 0;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #successMessage {
+      background-color: #e8f5e9;
+      border: 1px solid #4CAF50;
+      padding: 25px;
+      border-radius: 8px;
+      text-align: center;
+      margin: 20px auto;
+      max-width: 600px;
+    }
+    #successMessage p {
+      font-size: 18px;
+      color: #2e7d32;
+      margin-bottom: 20px;
+    }
+    .remove-instrument {
+      background-color: #f44336;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      margin-left: 10px;
+      font-size: 12px;
+    }
+    .next-button, .prev-button .cancel-button {
+      background-color: #2196F3;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .prev-button {
+      background-color: #9e9e9e;
+      margin-right: 10px;
+    }
+    .cancel-button {
+      background-color: #c62828;
+      cursor:pointer;
+      color: white;
+    }
+    .add-button {
+      background-color: #ff9800;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+    .loading-spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <h2>Форма бронирования</h2>
+
+  <div id="loadingDiv" class="loading">
+    <div class="loading-spinner"></div>
+    <p>Обработка данных... Пожалуйста, подождите.</p>
+  </div>
+
+  <form id="bookingForm">
+    <div id="step1" class="form-step active">
+      <h3>Шаг 1: Общие данные</h3>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+        <input type="checkbox" id="isSelfPromoCheckbox" name="isSelfPromo" style="width: 22px; height: 22px; margin:0;">
+        <label for="isSelfPromoCheckbox" style="margin: 0; font-weight: normal;">Самореклама</label>
+      </div>
+
+      <div class="form-group">
+        <label class="required">Рекламный менеджер</label>
+        <select name="manager" required>
+          <option value="">Выберите менеджера</option>
+          <option value="Менеджер 1">Менеджер 1</option>
+          <option value="Менеджер 2">Менеджер 2</option>
+          <option value="Менеджер 3">Менеджер 3</option>
+          <option value="Менеджер 4">Менеджер 4</option>
+          <option value="Менеджер 5">Менеджер 5</option>
+          <option value="Менеджер 6">Менеджер 6</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Коммерческий менеджер</label>
+        <input type="text" name="commercialManager">
+      </div>
+
+      <div class="form-group">
+        <label class="required">ИНН</label>
+        <input type="text" name="inn" required pattern="[0-9]{10,12}" maxlength="12" title="ИНН должен содержать 10 или 12 цифр">
+      </div>
+
+      <div class="form-group">
+        <label class="required">Бренд</label>
+        <input type="text" name="brand" required>
+      </div>
+
+      <div class="form-group">
+        <label>Название агентства</label>
+        <select name="agency">
+          <option value="">Выберите агентство</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="required">Категория</label>
+        <select name="category" required>
+          <option value="">Выберите категорию</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="required">Тип партнера</label>
+        <select name="partnerType" required>
+          <option value="">Выберите тип партнера</option>
+          <option value="3P" selected >3P</option>
+        </select>
+      </div>
+
+      <input type="hidden" name="bookingYear" value="2026">
+
+      <div class="buttons">
+        <button type="button" id="nextStep1" class="next-button">Далее</button>
+        <button type="button" id="cancelBookingBtn" class="cancel-button" onclick="openCancelForm()">
+        🚫 Отменить бронирование
+      </button>
+      </div>
+    </div>
+
+    <div id="step2" class="form-step">
+      <h3>Шаг 2: Данные инструментов</h3>
+
+      <div id="instrumentsContainer">
+        <div class="instrument-block">
+          <h4>Инструмент #1 <button type="button" class="remove-instrument" style="display: none;" onclick="removeInstrumentBlock(this)">Удалить</button></h4>
+
+          <div class="form-group">
+            <label class="required">Выбор инструмента</label>
+            <input type="text" class="instrument-search" placeholder="🔍 Поиск инструмента..." oninput="filterInstruments(this)">
+            <select name="instruments[0][instrument]" class="instrument-select" required onchange="handleInstrumentChange(this)">
+              <option value="">Выберите инструмент</option>
+            </select>
+          </div>
+
+          <div class="form-group date-field">
+            <label>Дата начала бронирования</label>
+
+            <div style="display:flex; gap:10px;">
+              <select name="instruments[0][startDay]" required>
+                <option value="">День</option>
+              </select>
+
+              <select name="instruments[0][startMonth]" required>
+                <option value="">Месяц</option>
+                <option value="01">Январь</option>
+                <option value="02">Февраль</option>
+                <option value="03">Март</option>
+                <option value="04">Апрель</option>
+                <option value="05">Май</option>
+                <option value="06">Июнь</option>
+                <option value="07">Июль</option>
+                <option value="08">Август</option>
+                <option value="09">Сентябрь</option>
+                <option value="10">Октябрь</option>
+                <option value="11">Ноябрь</option>
+                <option value="12">Декабрь</option>
+              </select>
+            </div>
+
+            <input type="hidden" name="instruments[0][startDate]" value="">
+          </div>
+
+          <div class="form-group month-field" style="display: none;">
+            <label>Месяц бронирования</label>
+            <select name="instruments[0][bookingMonth]">
+              <option value="">Выберите месяц</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Пакет</label>
+            <select name="instruments[0][package]">
+              <option value="">Выберите пакет</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Способ оплаты</label>
+            <select name="instruments[0][type]">
+              <option value="">Выберите тип</option>
+              <option value="Предоплата">Предоплата</option>
+              <option value="Взаимозачет">Взаимозачет</option>
+              <option value="Постоплата">Постоплата</option>
+              <option value="Ретро">Ретро</option>
+              <option value="Штрафы">Штрафы</option>
+              <option value="Самореклама">Самореклама</option>
+              <option value="Подарок">Подарок</option>
+              <option value="Пуши">Пуши</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="required">Тип бронирования</label>
+            <select name="instruments[0][bookingType]" required>
+              <option value="">Выберите тип бронирования</option>
+              <option value="Забронировано">Забронировано</option>
+              <option value="Предбронь">Предбронь</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="display: none;">
+            <label>Количество</label>
+            <input type="number" name="instruments[0][quantity]" min="1">
+          </div>
+
+          <input type="hidden" name="instruments[0][bookingFormat]" value="">
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button type="button" id="addInstrument" class="add-button">Добавить еще инструмент</button>
+        <button type="button" id="prevStep2" class="prev-button">Назад</button>
+        <button type="button" id="previewButton">Предпросмотр</button>
+      </div>
+    </div>
+  </form>
+
+  <div id="successMessage">
+    Ваша заявка успешно отправлена!
+  </div>
+
+  <div id="previewModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close">×</span>
+      <h3>Предпросмотр данных</h3>
+      <div id="previewContent"></div>
+      <div class="buttons">
+        <button type="button" id="modalEditButton">Редактировать</button>
+        <button type="button" id="modalSubmitButton">Отправить</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const dailyInstruments = [
+    'SMM', 'SMM квота 2', 'SMM квота 3', 'PUSH', 'PUSH пакет',
+    'Push OMNI (вся ауд.)', 'Push OMNI (до 15% ауд.)', 'Промокод', 'Промокод 2', 'Промокод (без наценки)', 'Буст в ТОП'
+  ];
+
+  const quantityInstruments = [
+    'Бейдж на карточке товара',
+    'PUSH',
+    'Листовки в ПВЗ',
+    'Сэмпл. товаров',
+    'Сэмпл. печат. материалов'
+  ];
+
+  const weeklyInstruments = [
+    'Баннер в карусели на гл. 1', 'Баннер в карусели на гл. 2', 'Баннер в карусели на гл. 3',
+    'Баннер в подборке', 'Баннер в подборке 2', 'Баннер в подборке 3',
+    'Баннер 2', 'Баннер 3', 'Баннер 4', 'Баннер 5', 'Брендир-е категории на гл.', 'Брендир-е категории на гл. 2',
+    'Бренд-полка', 'Бренд-полка 2', 'Бренд-полка 3', 'Бренд-полка 4', 'Бренд-полка 5', 'Бренд-полка 6', 'Бренд-полка 7', 'Бренд-полка 8',
+    'Pop-up', 'Pop-up 2', 'Pop-up 3', 'Баннер в категории',
+    'Сториз (фото) квота 1', 'Сториз (фото) квота 2', 'Сториз (фото) квота 3',
+    'Сториз (фото) квота 4', 'Сториз (фото) квота 5', 'Сториз (фото) квота 6',
+    'Сториз (фото) квота 7', 'Сториз (фото) квота 8', 'Сториз (видео) квота 1',
+    'Сториз (видео) квота 2', 'Баннер в карусели на гл. OMNI',
+    'Квадратный баннер на гл. OMNI', 'Сторис на гл. OMNI (квота 1)',
+    'Сторис на гл. OMNI (квота 2)', 'Бренд-полка в категории', 'Бейдж на карточке товара'
+  ];
+
+  const monthlyInstruments = [
+    'Листовки в ПВЗ', 'Сэмпл. товаров', 'Сэмпл. печат. материалов', 'Любимая категория', 'Любимая категория 2'
+  ];
+
+  let instrumentCounter = 0;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    google.script.run.withSuccessHandler(populateSelects).getFormData();
+
+    populateDays();
+
+    document.getElementById('nextStep1').addEventListener('click', function() {
+      if (validateStep1()) {
+        switchStep('step1', 'step2');
+      }
+    });
+
+    document.getElementById('prevStep2').addEventListener('click', function() {
+      switchStep('step2', 'step1');
+    });
+
+    document.getElementById('addInstrument').addEventListener('click', addInstrumentBlock);
+    document.getElementById('previewButton').addEventListener('click', showPreview);
+
+    document.querySelector('.modal-close').addEventListener('click', closeModal);
+    document.getElementById('modalEditButton').addEventListener('click', closeModal);
+    document.getElementById('modalSubmitButton').addEventListener('click', submitForm);
+  });
+
+  function populateSelects(data) {
+    const instrumentSelects = document.querySelectorAll('.instrument-select');
+    instrumentSelects.forEach(select => {
+      data.instruments.forEach(inst => {
+        const option = document.createElement('option');
+        option.value = inst;
+        option.textContent = inst;
+        select.appendChild(option);
+      });
+    });
+
+    const agencySelect = document.querySelector('select[name="agency"]');
+    if (data.agencies) {
+      data.agencies.forEach(agency => {
+        const option = document.createElement('option');
+        option.value = agency;
+        option.textContent = agency;
+        agencySelect.appendChild(option);
+      });
+    }
+
+    const categorySelect = document.querySelector('select[name="category"]');
+    if (data.categories) {
+      data.categories.forEach(category => {
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = category;
+        categorySelect.appendChild(option);
+      });
+    }
+
+    const packageSelects = document.querySelectorAll('select[name*="[package]"]');
+    if (data.packages) {
+      packageSelects.forEach(select => {
+        select.innerHTML = '<option value="">Выберите пакет</option>';
+        data.packages.forEach(pkg => {
+          const option = document.createElement('option');
+          option.value = pkg;
+          option.textContent = pkg;
+          select.appendChild(option);
+        });
+      });
+    }
+  }
+
+  function populateDays() {
+    const daySelects = document.querySelectorAll('select[name*="startDay"]');
+    daySelects.forEach(select => {
+      for (let i = 1; i <= 31; i++) {
+        const option = document.createElement('option');
+        const day = i < 10 ? '0' + i : i.toString();
+        option.value = day;
+        option.textContent = day;
+        select.appendChild(option);
+      }
+    });
+  }
+
+  function filterInstruments(inputEl) {
+    const query = inputEl.value.toLowerCase().trim();
+    const block = inputEl.closest('.instrument-block');
+    const select = block.querySelector('.instrument-select');
+
+    Array.from(select.options).forEach(option => {
+      if (option.value === '') {
+        option.style.display = '';
+      } else {
+        option.style.display = option.text.toLowerCase().includes(query) ? '' : 'none';
+      }
+    });
+
+    const selected = select.options[select.selectedIndex];
+    if (selected && selected.value !== '' && selected.style.display === 'none') {
+      select.value = '';
+      handleInstrumentChange(select);
+    }
+  }
+
+  function switchStep(currentStep, nextStep) {
+    document.getElementById(currentStep).classList.remove('active');
+    document.getElementById(nextStep).classList.add('active');
+  }
+
+  function validateStep1() {
+    const form = document.getElementById('bookingForm');
+    const step1Inputs = form.querySelectorAll('#step1 [required]');
+
+    for (let input of step1Inputs) {
+      if (!input.value) {
+        alert('Пожалуйста, заполните все обязательные поля');
+        input.focus();
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+function openCancelForm() {
+  const width  = 560;
+  const height = 680;
+  const left   = Math.round((screen.width  - width)  / 2);
+  const top    = Math.round((screen.height - height) / 2);
+
+  google.script.run
+    .withSuccessHandler(function(webAppUrl) {
+      window.open(
+        webAppUrl + '?action=cancel',
+        'CancelBooking',
+        'width=' + width + ',height=' + height +
+        ',left=' + left + ',top=' + top +
+        ',resizable=yes,scrollbars=yes'
+      );
+    })
+    .withFailureHandler(function(error) {
+      alert('Ошибка открытия формы отмены: ' + error.message);
+    })
+    .getWebAppUrl();
+}
+
+  function handleInstrumentChange(selectElement) {
+    const instrument = selectElement.value;
+    const block = selectElement.closest('.instrument-block');
+    const dateField = block.querySelector('.date-field');
+    const monthField = block.querySelector('.month-field');
+    const bookingFormatInput = block.querySelector('input[name*="bookingFormat"]');
+    const daySelect = block.querySelector('select[name*="startDay"]');
+    const monthSelect = block.querySelector('select[name*="startMonth"]');
+    const quantityWrapper = block.querySelector('input[name*="quantity"]').closest('.form-group');
+
+    if (quantityInstruments.includes(instrument)) {
+      quantityWrapper.style.display = 'block';
+      quantityWrapper.querySelector('input').required = true;
+    } else {
+      quantityWrapper.style.display = 'none';
+      quantityWrapper.querySelector('input').required = false;
+      quantityWrapper.querySelector('input').value = '';
+    }
+
+    let format = '';
+
+    if (dailyInstruments.includes(instrument)) {
+      format = 'Дневной';
+      dateField.style.display = 'block';
+      monthField.style.display = 'none';
+      daySelect.setAttribute('required', 'required');
+      monthSelect.setAttribute('required', 'required');
+
+    } else if (monthlyInstruments.includes(instrument)) {
+      format = 'Месячный';
+      dateField.style.display = 'none';
+      monthField.style.display = 'block';
+      daySelect.removeAttribute('required');
+      monthSelect.removeAttribute('required');
+
+      const bookingMonthSelect = monthField.querySelector('select');
+      if (bookingMonthSelect && bookingMonthSelect.options.length <= 1) {
+        populateMonthSelect(bookingMonthSelect);
+      }
+
+    } else {
+      format = 'Недельный';
+      dateField.style.display = 'block';
+      monthField.style.display = 'none';
+      daySelect.setAttribute('required', 'required');
+      monthSelect.setAttribute('required', 'required');
+    }
+
+    bookingFormatInput.value = format;
+  }
+
+  function addInstrumentBlock() {
+    instrumentCounter++;
+    const container = document.getElementById('instrumentsContainer');
+    const firstBlock = container.querySelector('.instrument-block');
+    const newBlock = firstBlock.cloneNode(true);
+
+    newBlock.querySelector('h4').firstChild.textContent = `Инструмент #${instrumentCounter + 1} `;
+
+    newBlock.querySelector('.remove-instrument').style.display = 'inline-block';
+
+    newBlock.querySelectorAll('select, input').forEach(input => {
+      if (input.type !== 'hidden') {
+        input.value = '';
+      }
+      const name = input.getAttribute('name');
+      if (name) {
+        input.setAttribute('name', name.replace(/\[\d+\]/, `[${instrumentCounter}]`));
+      }
+      if (input.tagName === 'SELECT') {
+        Array.from(input.options).forEach(opt => opt.style.display = '');
+      }
+    });
+
+    const searchInput = newBlock.querySelector('.instrument-search');
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.oninput = function() { filterInstruments(this); };
+    }
+
+    container.appendChild(newBlock);
+  }
+
+  function removeInstrumentBlock(button) {
+    const block = button.closest('.instrument-block');
+    block.remove();
+  }
+
+  function populateMonthSelect(selectElement) {
+    const months = [
+      'Январь', 'Февраль', 'Март', 'Апрель',
+      'Май', 'Июнь', 'Июль', 'Август',
+      'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+
+    selectElement.innerHTML = '<option value="">— Выберите месяц —</option>';
+
+    months.forEach(month => {
+      const option = document.createElement('option');
+      option.value = month;
+      option.textContent = month;
+      selectElement.appendChild(option);
+    });
+  }
+
+  function collectFormData() {
+    const form = document.getElementById('bookingForm');
+    const formData = new FormData(form);
+
+    const commonData = {
+      manager: formData.get('manager'),
+      commercialManager: formData.get('commercialManager'),
+      inn: formData.get('inn'),
+      brand: formData.get('brand'),
+      agency: formData.get('agency'),
+      category: formData.get('category'),
+      partnerType: formData.get('partnerType'),
+      bookingYear: formData.get('bookingYear'),
+      paymentMethod: formData.get('paymentMethod')
+    };
+
+    const instrumentsData = [];
+    const blocks = document.querySelectorAll('.instrument-block');
+
+    blocks.forEach((block, index) => {
+      const instrument = formData.get(`instruments[${index}][instrument]`);
+      if (instrument) {
+        const day = formData.get(`instruments[${index}][startDay]`);
+        const month = formData.get(`instruments[${index}][startMonth]`);
+        const year = commonData.bookingYear;
+
+        let startDate = '';
+        if (day && month && year) {
+          startDate = `${year}-${month}-${day}`;
+        }
+
+        instrumentsData.push({
+          instrument: instrument,
+          startDate: startDate,
+          bookingMonth: formData.get(`instruments[${index}][bookingMonth]`) || '',
+          package: formData.get(`instruments[${index}][package]`) || '',
+          type: formData.get(`instruments[${index}][type]`) || '',
+          bookingType: formData.get(`instruments[${index}][bookingType]`) || '',
+          quantity: formData.get(`instruments[${index}][quantity]`) || null,
+          bookingFormat: formData.get(`instruments[${index}][bookingFormat]`) || ''
+        });
+      }
+    });
+
+    return { commonData, instrumentsData };
+  }
+
+  function showPreview() {
+    const blocks = document.querySelectorAll('.instrument-block');
+    let isValid = true;
+
+    for (let index = 0; index < blocks.length; index++) {
+      const block = blocks[index];
+      const instrumentSelect = block.querySelector('select[name*="[instrument]"]');
+      const daySelect = block.querySelector('select[name*="startDay"]');
+      const monthSelect = block.querySelector('select[name*="startMonth"]');
+      const bookingTypeSelect = block.querySelector('select[name*="bookingType"]');
+
+      if (!instrumentSelect.value) {
+        alert(`Инструмент #${index + 1}: Выберите инструмент`);
+        instrumentSelect.focus();
+        isValid = false;
+        break;
+      }
+
+      if (!bookingTypeSelect.value) {
+        alert(`Инструмент #${index + 1}: Выберите тип бронирования`);
+        bookingTypeSelect.focus();
+        isValid = false;
+        break;
+      }
+
+      const dateField = block.querySelector('.date-field');
+      if (dateField && dateField.style.display !== 'none') {
+        if (daySelect.hasAttribute('required') && !daySelect.value) {
+          alert(`Инструмент #${index + 1}: Выберите день начала бронирования`);
+          daySelect.focus();
+          isValid = false;
+          break;
+        }
+        if (monthSelect.hasAttribute('required') && !monthSelect.value) {
+          alert(`Инструмент #${index + 1}: Выберите месяц начала бронирования`);
+          monthSelect.focus();
+          isValid = false;
+          break;
+        }
+      }
+    }
+
+    if (!isValid) return;
+
+    const data = collectFormData();
+    const content = document.getElementById('previewContent');
+
+    let html = '<dl style="line-height: 1.8;">';
+
+    html += '<dt style="font-size: 16px; color: #2196F3; margin-top: 15px; margin-bottom: 10px;">📋 Общие данные:</dt>';
+    html += `<dd><strong>Рекламный менеджер:</strong> ${data.commonData.manager || '—'}</dd>`;
+    html += `<dd><strong>Коммерческий менеджер:</strong> ${data.commonData.commercialManager || '—'}</dd>`;
+    html += `<dd><strong>ИНН:</strong> ${data.commonData.inn || '—'}</dd>`;
+    html += `<dd><strong>Бренд:</strong> ${data.commonData.brand || '—'}</dd>`;
+    html += `<dd><strong>Агентство:</strong> ${data.commonData.agency || '—'}</dd>`;
+    html += `<dd><strong>Категория:</strong> ${data.commonData.category || '—'}</dd>`;
+    html += `<dd><strong>Тип партнера:</strong> ${data.commonData.partnerType || '—'}</dd>`;
+    html += `<dd><strong>Год бронирования:</strong> ${data.commonData.bookingYear || '—'}</dd>`;
+
+    html += '<dt style="font-size: 16px; color: #4CAF50; margin-top: 20px; margin-bottom: 10px;">🎯 Инструменты (' + data.instrumentsData.length + '):</dt>';
+
+    if (data.instrumentsData.length === 0) {
+      html += '<dd style="color: #999;"><em>Нет инструментов</em></dd>';
+    } else {
+      data.instrumentsData.forEach((inst, i) => {
+        html += `<dd style="background: #f5f5f5; padding: 12px; margin: 10px 0; border-radius: 6px; border-left: 4px solid #4CAF50;">`;
+        html += `<strong style="font-size: 15px; color: #333;">Инструмент #${i + 1}:</strong><br>`;
+        html += `<div style="margin-top: 8px;">`;
+        html += `<strong>Название:</strong> ${inst.instrument || '—'}<br>`;
+        html += `<strong>Формат бронирования:</strong> ${inst.bookingFormat || '—'}<br>`;
+        html += `<strong>Тип бронирования:</strong> <span style="color: ${inst.bookingType === 'Забронировано' ? '#4CAF50' : '#FF9800'}; font-weight: 600;">${inst.bookingType || '—'}</span><br>`;
+
+        if (inst.startDate) {
+          const dateParts = inst.startDate.split('-');
+          const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                          'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+          const monthName = months[parseInt(dateParts[1], 10) - 1];
+          html += `<strong>Дата начала:</strong> ${dateParts[2]} ${monthName} ${dateParts[0]}<br>`;
+        }
+
+        if (inst.bookingMonth) html += `<strong>Месяц бронирования:</strong> ${inst.bookingMonth}<br>`;
+        if (inst.package)      html += `<strong>Пакет:</strong> ${inst.package}<br>`;
+        if (inst.type)         html += `<strong>Способ оплаты:</strong> ${inst.type}<br>`;
+        if (inst.quantity)     html += `<strong>Количество:</strong> ${inst.quantity}<br>`;
+
+        html += `</div></dd>`;
+      });
+    }
+
+    html += '</dl>';
+    content.innerHTML = html;
+    document.getElementById('previewModal').style.display = 'block';
+  }
+
+  function closeModal() {
+    document.getElementById('previewModal').style.display = 'none';
+  }
+
+  function submitForm() {
+    closeModal();
+
+    const loadingDiv = document.getElementById('loadingDiv');
+    const form = document.getElementById('bookingForm');
+
+    loadingDiv.style.display = 'block';
+    form.style.display = 'none';
+
+    const data = collectFormData();
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        loadingDiv.style.display = 'none';
+
+        if (result.success) {
+          openProgressWindow();
+
+          document.getElementById('bookingForm').reset();
+          switchStep('step2', 'step1');
+
+          const successDiv = document.getElementById('successMessage');
+          successDiv.innerHTML = '<p>✅ Бронирование запущено! Следите за прогрессом в новом окне.</p>';
+          successDiv.style.display = 'block';
+
+          setTimeout(function() {
+            successDiv.style.display = 'none';
+            document.getElementById('bookingForm').style.display = 'block';
+          }, 5000);
+
+        } else {
+          alert('Ошибка инициализации: ' + result.error);
+          form.style.display = 'block';
+        }
+      })
+      .withFailureHandler(function(error) {
+        loadingDiv.style.display = 'none';
+        alert('Ошибка: ' + error.message);
+        form.style.display = 'block';
+      })
+      .startBookingProcess(data);
+  }
+
+  function openProgressWindow() {
+    const width = 700;
+    const height = 900;
+    const left = (screen.width - width) / 2;
+    const top = (screen.height - height) / 2;
+
+    google.script.run
+      .withSuccessHandler(function(webAppUrl) {
+        window.open(
+          webAppUrl + '?action=progress',
+          'BookingProgress',
+          `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+        );
+      })
+      .withFailureHandler(function(error) {
+        alert('Ошибка получения URL: ' + error.message);
+      })
+      .getWebAppUrl();
+  }
+
+  function handleSuccess(result) {
+    const loadingDiv = document.getElementById('loadingDiv');
+    const successDiv = document.getElementById('successMessage');
+
+    loadingDiv.style.display = 'none';
+
+    if (result.success) {
+      let message = '<p>' + result.message + '</p>';
+
+      if (result.sheetsUrls && result.sheetsUrls.length > 0) {
+        message += '<div style="margin-top: 15px;">';
+        result.sheetsUrls.forEach(link => {
+          message += `<p><a href="${link.url}" target="_blank" style="color: #1976d2; text-decoration: none;">${link.text}</a></p>`;
+        });
+        message += '</div>';
+      }
+
+      if (result.totalAmount) {
+        message += `<p style="font-weight: bold; margin-top: 15px;">Общая сумма: ${result.totalAmount.toLocaleString('ru-RU')} ₽</p>`;
+      }
+
+      successDiv.innerHTML = message;
+      successDiv.style.display = 'block';
+
+      document.getElementById('bookingForm').reset();
+      switchStep('step2', 'step1');
+
+    } else {
+      alert('Ошибка: ' + result.error);
+      document.getElementById('bookingForm').style.display = 'block';
+    }
+  }
+
+  function handleError(error) {
+    const loadingDiv = document.getElementById('loadingDiv');
+    loadingDiv.style.display = 'none';
+    alert('Произошла ошибка при отправке формы: ' + error.message);
+    document.getElementById('bookingForm').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
